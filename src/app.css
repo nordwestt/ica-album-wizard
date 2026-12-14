@@ -1,0 +1,22 @@
+/* Mood palettes. Everything "magic" (buttons, toggle, focus rings) uses --wiz-*; everything else follows the host theme. */
+.wiz { min-height: 100vh; transition: --wiz-a .4s; }
+.wiz[data-mode="silly"] { --wiz-a: #f0478f; --wiz-b: #ff9f1c; --wiz-glow: rgb(240 71 143 / .22); }
+.wiz[data-mode="nice"] { --wiz-a: #2aa7b0; --wiz-b: #d9a441; --wiz-glow: rgb(42 167 176 / .22); }
+:root[data-ica-theme="dark"] .wiz[data-mode="silly"] { --wiz-a: #ff6aa8; --wiz-b: #ffb347; --wiz-glow: rgb(255 106 168 / .25); }
+:root[data-ica-theme="dark"] .wiz[data-mode="nice"] { --wiz-a: #4cc9d1; --wiz-b: #e8bf6a; --wiz-glow: rgb(76 201 209 / .22); }
+
+.grad { background: linear-gradient(100deg, var(--wiz-a), var(--wiz-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.grow { flex: 1; }
+
+.ica-btn { transition: transform .15s cubic-bezier(.3, 1.8, .5, 1), box-shadow .2s, filter .15s; }
+.ica-btn:active:not(:disabled) { transform: scale(.96); }
+.ica-btn.magic {
+  border-color: transparent; color: #fff; background: linear-gradient(110deg, var(--wiz-a), var(--wiz-b));
+  box-shadow: 0 4px 16px var(--wiz-glow); text-shadow: 0 1px 2px rgb(0 0 0 / .15);
+}
+.ica-btn.magic:hover:not(:disabled) { filter: brightness(1.06) saturate(1.1); transform: translateY(-1px); box-shadow: 0 6px 22px var(--wiz-glow); }
+.ica-btn:focus-visible { outline-color: var(--wiz-a); }
+
+.crumbs { margin: 0 0 6px; min-height: 26px; }
+.link { border: 0; background: none; color: var(--ica-muted); font: inherit; font-weight: 600; cursor: pointer; padding: 2px 0; }
+.link:hover { color: var(--wiz-a); }

@@ -1,0 +1,25 @@
+{
+  "name": "ica-album-wizard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Album Wizard: the first official Immich Community App. Conjure albums from plain-language searches.",
+  "scripts": {
+    "dev": "vite",
+    "mock": "node dev/mock-immich-plus.ts",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json",
+    "build": "svelte-check --tsconfig ./tsconfig.json && vite build && ica-app validate dist",
+    "pack": "pnpm build && ica-app pack dist --out ica-app.zip"
+  },
+  "dependencies": {
+    "@immich-community/sdk": "link:../immich-community-apps/packages/sdk"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "svelte": "^5.61.0",
+    "svelte-check": "^4.0.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.3"
+  }
+}

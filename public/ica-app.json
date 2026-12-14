@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/immich-community-apps/ica/main/packages/manifest/ica-app.schema.json",
+  "id": "ica-album-wizard",
+  "name": "Album Wizard",
+  "version": "1.0.0",
+  "description": "Conjure albums from plain-language searches. Go silly (\"cat in a box\", \"messy kitchen\") or nice (\"lake reflections\", \"golden hour\"), then tweak your albums any time.",
+  "author": "Immich Community Apps",
+  "license": "MIT",
+  "icon": "icon.svg",
+  "entry": "index.html",
+  "engines": { "ica": "^1.0.0", "immich": ">=3.0.0 <5.0.0" },
+  "permissions": {
+    "immich": ["asset.read", "asset.view", "album.read", "album.create", "album.update", "albumAsset.create", "albumAsset.delete"]
+  },
+  "navigation": [
+    { "label": "My albums", "path": "/" },
+    { "label": "New album", "path": "/new" }
+  ],
+  "settings": [
+    { "key": "defaultMode", "type": "select", "label": "Starting mood", "description": "Which suggestions to show when you start a new album.", "default": "remember",
+      "options": [{ "value": "remember", "label": "Whatever I used last" }, { "value": "silly", "label": "Silly" }, { "value": "nice", "label": "Nice" }] },
+    { "key": "pageSize", "type": "number", "label": "Results per search", "default": 60, "min": 12, "max": 300 },
+    { "key": "confetti", "type": "boolean", "label": "Celebrate new albums with confetti", "default": true }
+  ]
+}
