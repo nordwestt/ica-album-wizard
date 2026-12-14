@@ -1,4 +1,4 @@
-import { IcaError } from "@immich-community/sdk";
+import { IcaError } from "@immich-community-apps/sdk";
 
 export function describeError(e: unknown): string {
   if (e instanceof IcaError) {

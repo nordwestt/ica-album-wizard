@@ -18,7 +18,7 @@ Settings (on the host's *Settings & data* page): starting mood, results per sear
 
 ## Develop
 
-This app sits next to the ICA repository and links the SDK from it (it isn't published to npm yet). Build the SDK first: `pnpm --filter @immich-community/manifest build && pnpm --filter @immich-community/sdk build` in `../immich-community-apps`.
+The SDK comes from npm (`@immich-community-apps/sdk`). Only `pnpm mock` needs the [ICA repository](https://github.com/nordwestt/immich-community-apps) checked out next to this one, because it reuses ICA's mock Immich.
 
 ```bash
 pnpm install
@@ -41,6 +41,10 @@ Stack: Svelte 5 + Vite, with `connect()` from the SDK (about 32 KB gzipped in to
 | `src/lib/immich.ts` | Album calls the SDK doesn't wrap, plus the wizard metadata kept in `ctx.storage` |
 | `src/lib/suggestions.ts` | Suggestion lists, copy, name generator |
 
+## Release
+
+`.github/workflows/release.yml` publishes releases on its own. Every push to `main` checks `version` in `public/ica-app.json`. If there's no release `v<version>` yet, it builds the app, creates the tag and attaches `ica-app.zip`, which ICA installs. To ship an update, bump `version` (and `package.json` to match) and push. Pushes that don't change the version are skipped. You can also run it from the Actions tab.
+
 ## Platform notes (for the ICA maintainers)
 
 Things the app had to work around:
@@ -49,7 +53,7 @@ Things the app had to work around:
 2. **Missing album helpers in the SDK.** There's no `albums.update` (name, description, cover), `albums.removeAssets`, `albums.delete` or `albums.assets(id)`. The app calls them through `ctx.immich.request()` (`src/lib/immich.ts`). Listing an album's photos goes through `search.metadata({ albumIds })`, because it's unclear whether `GET /albums/:id` still includes assets in Immich v3+. An SDK helper should decide that once for every app.
 3. **The `Album` type is thin.** `updatedAt`, `ownerId`, `albumUsers`/roles and `shared` are missing, so the app can't tell which shared albums it may edit ahead of time; it just shows Immich's error.
 4. **The mock Immich lacks album editing.** It has no `PATCH /albums/:id` or `DELETE /albums/:id/assets`, `search/metadata` ignores `albumIds` and pagination, and smart search returns nothing for words that aren't in a photo's description (real CLIP always returns a ranked list). `dev/mock-immich-plus.ts` adds these and could be merged upstream.
-5. **The SDK isn't on npm.** The template depends on `@immich-community/sdk@^1.0.0`, which doesn't resolve yet. This app uses `link:../immich-community-apps/packages/sdk`.
+5. **Resolved: the SDK is on npm** as `@immich-community-apps/sdk`, and this app uses it from there.
 6. **TypeScript 7.0 + Svelte.** The workspace pins TypeScript 7.0.2, which `svelte-check` doesn't support (it needs TS 6 or 7.1+). Framework apps need TS 6 for now.
 7. **`albumAsset.delete` is marked sensitive.** Users see a warning for "Remove photos from albums", although the photos stay in the library. Consider reserving that warning for actions that destroy data.
 8. **Nice to have:** toasts with an action button (e.g. **Undo** after removing photos), and a better narrow-screen shell layout (the sidebar sits above the app frame and leaves it little room).

@@ -13,7 +13,7 @@
     "pack": "pnpm build && ica-app pack dist --out ica-app.zip"
   },
   "dependencies": {
-    "@immich-community/sdk": "link:../immich-community-apps/packages/sdk"
+    "@immich-community-apps/sdk": "^1.0.0"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",

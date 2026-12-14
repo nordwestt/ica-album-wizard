@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { matchRoute } from "@immich-community/sdk";
+  import { matchRoute } from "@immich-community-apps/sdk";
   import { ctx, mood } from "./lib/app.svelte.ts";
   import Gallery from "./routes/Gallery.svelte";
   import Wizard from "./routes/Wizard.svelte";

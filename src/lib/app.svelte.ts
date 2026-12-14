@@ -1,4 +1,4 @@
-import type { AppContext } from "@immich-community/sdk";
+import type { AppContext } from "@immich-community-apps/sdk";
 import type { Mode } from "./suggestions.ts";
 
 export type Settings = { defaultMode: "remember" | Mode; pageSize: number; confetti: boolean };

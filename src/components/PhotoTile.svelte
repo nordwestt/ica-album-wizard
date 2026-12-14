@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Asset } from "@immich-community/sdk";
+  import type { Asset } from "@immich-community-apps/sdk";
   import type { Snippet } from "svelte";
   import { ctx } from "../lib/app.svelte.ts";
 

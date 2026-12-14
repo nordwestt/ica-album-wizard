@@ -1,5 +1,5 @@
-import { connect } from "@immich-community/sdk";
-import "@immich-community/sdk/style.css";
+import { connect } from "@immich-community-apps/sdk";
+import "@immich-community-apps/sdk/style.css";
 import "./app.css";
 import { mount } from "svelte";
 import App from "./App.svelte";

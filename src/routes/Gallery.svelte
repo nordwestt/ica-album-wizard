@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Album } from "@immich-community/sdk";
+  import type { Album } from "@immich-community-apps/sdk";
   import { onMount } from "svelte";
   import { ctx, mood, navigate } from "../lib/app.svelte.ts";
   import { wizardAlbums, type WizardMeta } from "../lib/immich.ts";

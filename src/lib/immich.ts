@@ -1,4 +1,4 @@
-import type { AppContext, Album, Asset, BulkIdResult } from "@immich-community/sdk";
+import type { AppContext, Album, Asset, BulkIdResult } from "@immich-community-apps/sdk";
 
 /**
  * Album operations the SDK doesn't wrap yet (see README → "SDK gaps").

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Album, Asset } from "@immich-community/sdk";
+  import type { Album, Asset } from "@immich-community-apps/sdk";
   import { SvelteMap } from "svelte/reactivity";
   import { onMount, tick } from "svelte";
   import { ctx, mood, navigate, settings } from "../lib/app.svelte.ts";
