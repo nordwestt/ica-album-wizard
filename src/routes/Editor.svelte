@@ -1,13 +1,14 @@
 <script lang="ts">
-  import type { Album, Asset } from "@immich-community-apps/sdk";
+  import { albumRole, type Album, type Asset } from "@immich-community-apps/sdk";
   import { SvelteSet } from "svelte/reactivity";
   import { onMount } from "svelte";
   import { ctx, navigate } from "../lib/app.svelte.ts";
-  import { albumAssetsPage, metaKey, removeAssets, updateAlbum, type WizardMeta } from "../lib/immich.ts";
+  import { metaKey, type WizardMeta } from "../lib/immich.ts";
   import { describeError } from "../lib/errors.ts";
   import PhotoTile from "../components/PhotoTile.svelte";
 
   let { id }: { id: string } = $props();
+  const PAGE_SIZE = 120;
   const c = ctx();
 
   let album = $state<Album | null>(null);
@@ -27,7 +28,12 @@
   let lastClicked = -1;
 
   const canOpenInImmich = !!c.host.immichPublicUrl;
-  const canEdit = c.permissions.immich.includes("album.update");
+  const granted = (p: string) => c.permissions.immich.includes(p);
+  // Owners can do everything; editors of a shared album can add and remove photos; viewers can only look.
+  const role = $derived(album ? albumRole(album, c.user.id) : null);
+  const canEdit = $derived(role === "owner" && granted("album.update"));
+  const canAdd = $derived((role === "owner" || role === "editor") && granted("albumAsset.create"));
+  const canRemove = $derived((role === "owner" || role === "editor") && granted("albumAsset.delete"));
 
   onMount(() => {
     void load();
@@ -40,7 +46,7 @@
       const [a, m, page] = await Promise.all([
         c.immich.albums.get(id),
         c.storage.get<WizardMeta>(metaKey(id)).catch(() => undefined),
-        albumAssetsPage(c, id, 1),
+        c.immich.albums.assets(id, { page: 1, size: PAGE_SIZE }),
       ]);
       album = a;
       name = a.albumName;
@@ -60,7 +66,7 @@
     if (!nextPage || loading) return;
     loading = true;
     try {
-      const page = await albumAssetsPage(c, id, Number(nextPage));
+      const page = await c.immich.albums.assets(id, { page: Number(nextPage), size: PAGE_SIZE });
       photos = [...photos, ...page.items];
       nextPage = page.nextPage;
     } catch (e) {
@@ -78,7 +84,7 @@
     if (field === "name" && !value) { name = album.albumName; return; }
     saving = field;
     try {
-      const updated = await updateAlbum(c, id, field === "name" ? { albumName: value } : { description: value });
+      const updated = await c.immich.albums.update(id, field === "name" ? { albumName: value } : { description: value });
       album = { ...album, ...updated, albumName: updated.albumName ?? value, description: updated.description ?? value };
       if (field === "name") c.ui.setTitle(album.albumName);
       savedFlash = true;
@@ -95,7 +101,7 @@
   async function makeCover(asset: Asset) {
     if (!album) return;
     try {
-      await updateAlbum(c, id, { albumThumbnailAssetId: asset.id });
+      await c.immich.albums.update(id, { albumThumbnailAssetId: asset.id });
       album = { ...album, albumThumbnailAssetId: asset.id };
       c.ui.toast("New cover photo set 🖼️", { type: "success" });
     } catch (e) {
@@ -129,7 +135,7 @@
     });
     if (!ok) return;
     try {
-      const res = await removeAssets(c, id, ids);
+      const res = await c.immich.albums.removeAssets(id, ids);
       const gone = new Set(res.filter((r) => r.success).map((r) => r.id));
       photos = photos.filter((p) => !gone.has(p.id));
       if (album) album = { ...album, assetCount: Math.max(0, album.assetCount - gone.size), albumThumbnailAssetId: gone.has(album.albumThumbnailAssetId ?? "") ? (photos[0]?.id ?? null) : album.albumThumbnailAssetId };
@@ -174,19 +180,22 @@
         <div class="facts ica-muted">
           <span>{album.assetCount} photo{album.assetCount === 1 ? "" : "s"}</span>
           <span>·</span><span>created {new Date(album.createdAt).toLocaleDateString()}</span>
+          {#if role === "editor" || role === "viewer"}<span>·</span><span>shared by {album.owner?.name ?? "someone"}{role === "viewer" ? " (view only)" : ""}</span>{/if}
           {#if saving}<span class="saving">· saving…</span>{:else if savedFlash}<span class="saved">· saved ✓</span>{/if}
         </div>
         {#if meta?.queries.length}
           <div class="spells">
             <span class="ica-muted small">Spells used:</span>
             {#each meta.queries as q (q)}
-              <button type="button" class="chip" title="Find more “{q}”" onclick={() => navigate(`/album/${id}/add/${encodeURIComponent(q)}`)}>{q}</button>
+              <button type="button" class="chip" title="Find more “{q}”" disabled={!canAdd} onclick={() => navigate(`/album/${id}/add/${encodeURIComponent(q)}`)}>{q}</button>
             {/each}
           </div>
         {/if}
         <div class="actions">
-          <button class="ica-btn magic" type="button" onclick={() => navigate(`/album/${id}/add`)}>✨ Add photos</button>
-          {#if photos.length}
+          {#if canAdd}
+            <button class="ica-btn magic" type="button" onclick={() => navigate(`/album/${id}/add`)}>✨ Add photos</button>
+          {/if}
+          {#if photos.length && canRemove}
             <button class="ica-btn" type="button" aria-pressed={selecting} onclick={() => (selecting ? stopSelecting() : (selecting = true))}>{selecting ? "Done" : "Select to remove"}</button>
           {/if}
           {#if canOpenInImmich}
@@ -199,8 +208,12 @@
     {#if !photos.length && !loading}
       <div class="ica-card empty">
         <div class="big" aria-hidden="true">🫙</div>
-        <p>This album is empty. Time for some magic!</p>
-        <button class="ica-btn magic" type="button" onclick={() => navigate(`/album/${id}/add`)}>✨ Add photos</button>
+        {#if canAdd}
+          <p>This album is empty. Time for some magic!</p>
+          <button class="ica-btn magic" type="button" onclick={() => navigate(`/album/${id}/add`)}>✨ Add photos</button>
+        {:else}
+          <p>This album is empty.</p>
+        {/if}
       </div>
     {:else}
       {#if selecting}
@@ -253,7 +266,8 @@
   .saved { color: var(--ica-success); animation: fade .2s; }
   .spells { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
   .chip { padding: 3px 12px; border-radius: 999px; border: 1px solid var(--ica-border); background: var(--ica-surface); color: inherit; font: inherit; font-size: .85rem; cursor: pointer; }
-  .chip:hover { border-color: var(--wiz-a); }
+  .chip:hover:not(:disabled) { border-color: var(--wiz-a); }
+  .chip:disabled { cursor: default; opacity: .7; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .hint { font-size: .88rem; margin: 0 0 10px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }

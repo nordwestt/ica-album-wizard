@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Album } from "@immich-community-apps/sdk";
+  import { albumRole, type Album } from "@immich-community-apps/sdk";
   import { onMount } from "svelte";
   import { ctx, mood, navigate } from "../lib/app.svelte.ts";
   import { wizardAlbums, type WizardMeta } from "../lib/immich.ts";
@@ -21,7 +21,7 @@
   onMount(() => {
     Promise.all([c.immich.albums.list(), wizardAlbums(c).catch(() => new Map<string, WizardMeta>())])
       .then(([a, m]) => {
-        const when = (x: Album) => String((x.updatedAt as string | undefined) ?? x.createdAt);
+        const when = (x: Album) => x.updatedAt ?? x.createdAt;
         albums = a.sort((x, y) => when(y).localeCompare(when(x)));
         meta = m;
       })
@@ -85,7 +85,7 @@
           </div>
           <div class="meta">
             <b class="name">{a.albumName}</b>
-            <span class="ica-muted small">{a.assetCount} photo{a.assetCount === 1 ? "" : "s"}{#if m?.queries[0]}{" "}· “{m.queries[0]}”{/if}</span>
+            <span class="ica-muted small">{a.assetCount} photo{a.assetCount === 1 ? "" : "s"}{#if m?.queries[0]}{" "}· “{m.queries[0]}”{/if}{#if albumRole(a, c.user.id) !== "owner"}{" "}· shared by {a.owner?.name ?? "someone"}{/if}</span>
           </div>
         </button>
       {/each}

@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@immich-community-apps/sdk':
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.1.0
+        version: 1.1.0
     devDependencies:
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.3.3
@@ -34,8 +34,8 @@ packages:
     resolution: {integrity: sha512-VdCvASkH/mxGZ54UQJ+5o8u7FS9/C922aPW/4CD3OoZvtLovCkFlwP/Pdu/ttXJDly8UNt6XTa7bmO3tS4l1iQ==}
     engines: {node: '>=20'}
 
-  '@immich-community-apps/sdk@1.0.0':
-    resolution: {integrity: sha512-eYCKVTXoj2xfL62ANv/vYMsIsRihaXc4Ec477R5Vl4aBRwZcnQHVRmlBw2JRknPwRtLbGdWn0JxiOhQWyM5hAQ==}
+  '@immich-community-apps/sdk@1.1.0':
+    resolution: {integrity: sha512-CV+yhNZzj9WS6dr8/jN19tBB5eR9SruThhJB7djqzsBhLBzsBC8PO6juFp16IU+88TjKOSTsxTrbTuCSixuocg==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -454,7 +454,7 @@ snapshots:
     dependencies:
       semver: 7.8.6
 
-  '@immich-community-apps/sdk@1.0.0':
+  '@immich-community-apps/sdk@1.1.0':
     dependencies:
       '@immich-community-apps/manifest': 0.1.0
       fflate: 0.8.4
