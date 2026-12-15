@@ -28,7 +28,7 @@ pnpm build                      # svelte-check + vite build + ica-app validate
 pnpm pack                       # → ica-app.zip, upload in ICA → Add apps → Upload .zip
 ```
 
-`dev/mock-immich-plus.ts` wraps ICA's `dev/mock-immich` and adds the endpoints this app needs that the mock doesn't have yet (see below).
+`dev/mock-immich-plus.ts` starts ICA's `dev/mock-immich` with two sample albums. It needs the [ICA repository](https://github.com/nordwestt/immich-community-apps) checked out next to this one, at a recent `main`. Set `MOCK_SMART_SEARCH=keyword` to make smart search return only keyword matches, to see the "no results" state.
 
 Stack: Svelte 5 + Vite, with `connect()` from the SDK (about 32 KB gzipped in total).
 
@@ -50,11 +50,11 @@ Stack: Svelte 5 + Vite, with `connect()` from the SDK (about 32 KB gzipped in to
 Things the app had to work around:
 
 1. **Fixed in the shell (not released yet): `?query` used to be dropped from in-app paths.** `packages/web/src/App.svelte` cut the query off the app subpath, and `AppView` then sent the shortened path back to the app, which reloaded the screen without it. The app still puts search terms in a path segment (`/album/:id/add/golden%20hour`) so it works on older hosts, and it also accepts `?q=`.
-2. **Missing album helpers in the SDK.** There's no `albums.update` (name, description, cover), `albums.removeAssets`, `albums.delete` or `albums.assets(id)`. The app calls them through `ctx.immich.request()` (`src/lib/immich.ts`). Listing an album's photos goes through `search.metadata({ albumIds })`, because it's unclear whether `GET /albums/:id` still includes assets in Immich v3+. An SDK helper should decide that once for every app.
-3. **The `Album` type is thin.** `updatedAt`, `ownerId`, `albumUsers`/roles and `shared` are missing, so the app can't tell which shared albums it may edit ahead of time; it just shows Immich's error.
-4. **The mock Immich lacks album editing.** It has no `PATCH /albums/:id` or `DELETE /albums/:id/assets`, `search/metadata` ignores `albumIds` and pagination, and smart search returns nothing for words that aren't in a photo's description (real CLIP always returns a ranked list). `dev/mock-immich-plus.ts` adds these and could be merged upstream.
+2. **Fixed on ICA `main`, waiting for an SDK release: album helpers.** The SDK now has `albums.update`, `albums.removeAssets` and `albums.assets(id)`. They aren't in `@immich-community-apps/sdk` 1.0.0 on npm yet, so `src/lib/immich.ts` still calls the endpoints through `ctx.immich.request()`. Switch to the helpers once a newer SDK is published. There's still no `albums.delete`.
+3. **Fixed on ICA `main`, waiting for an SDK release: the `Album` type.** It now has `updatedAt`, `ownerId`, `owner`, `albumUsers` with roles and `shared`, plus an `albumRole(album, userId)` helper. Once it's published, the gallery can drop its `updatedAt` cast and the editor can hide controls that a viewer, or an editor who doesn't own the album, can't use.
+4. **Fixed: the mock Immich has album editing.** The upstream mock now handles everything `dev/mock-immich-plus.ts` used to add, so that file only seeds sample albums.
 5. **Resolved: the SDK is on npm** as `@immich-community-apps/sdk`, and this app uses it from there.
-6. **TypeScript 7.0 + Svelte.** The workspace pins TypeScript 7.0.2, which `svelte-check` doesn't support (it needs TS 6 or 7.1+). Framework apps need TS 6 for now.
-7. **`albumAsset.delete` is marked sensitive.** Users see a warning for "Remove photos from albums", although the photos stay in the library. Consider reserving that warning for actions that destroy data.
+6. **Documented: TypeScript 7.0 + Svelte.** `svelte-check` doesn't support TypeScript 7.0, so framework apps use TS 6. ICA's developer guide says so now.
+7. **Fixed on ICA `main`: `albumAsset.delete` is no longer marked sensitive**, since the photos stay in the library.
 8. **Nice to have:** toasts with an action button (e.g. **Undo** after removing photos), and a better narrow-screen shell layout (the sidebar sits above the app frame and leaves it little room).
 9. **App id.** This app uses `ica-album-wizard`, because `examples/album-wizard` already uses `album-wizard`. Ids can't change after release, so decide before publishing whether this app should take over `album-wizard`.
