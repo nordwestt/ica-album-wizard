@@ -45,6 +45,10 @@ Stack: Svelte 5 + Vite, with `connect()` from the SDK (about 32 KB gzipped in to
 
 `.github/workflows/release.yml` publishes releases on its own. Every push to `main` checks `version` in `public/ica-app.json`. If there's no release `v<version>` yet, it builds the app, creates the tag and attaches `ica-app.zip`, which ICA installs. To ship an update, bump `version` (and `package.json` to match) and push. Pushes that don't change the version are skipped. You can also run it from the Actions tab.
 
+The repository has the `immich-community-app` topic, so the app is listed in every ICA's App Store. The
+[registry](https://github.com/nordwestt/immich-community-apps/tree/main/registry) picks up a new release within a
+day. The release workflow warns if the topic goes missing.
+
 ## Platform notes (for the ICA maintainers)
 
 Things the app had to work around:
