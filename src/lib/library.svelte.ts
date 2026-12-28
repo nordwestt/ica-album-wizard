@@ -2,7 +2,7 @@
 import { ctx, settings } from "./app.svelte.ts";
 import { today } from "./dates.ts";
 import { describeError } from "./errors.ts";
-import { THEMES, analyze, themeDepth, toPhoto, type AlbumInfo, type Analysis, type Person, type Photo } from "./events.ts";
+import { THEMES, analyze, combineIdeas, themeDepth, toPhoto, type AlbumInfo, type Analysis, type Person, type Photo, type Suggestion } from "./events.ts";
 import { wizardAlbums } from "./immich.ts";
 import { albumRole } from "@immich-community-apps/sdk";
 
@@ -38,6 +38,12 @@ export const people = () => persons;
 export const editableAlbums = () => albumList.filter((a) => a.canAdd);
 export const albumsOfPhoto = (id: string) => albumList.filter((a) => a.members.has(id));
 export const personName = (id: string) => persons.find((p) => p.id === id)?.name || null;
+
+/** The idea with this key; several keys joined by "|" give one combined idea. Null until all of them are found. */
+export function findIdea(key: string, partly = false): Suggestion | null {
+  const keys = key.split("|"), found = result.suggestions.filter((s) => keys.includes(s.key));
+  return found.length && (partly || found.length === keys.length) ? combineIdeas(found, sorted) : null;
+}
 
 /** Whether everything from `day` on has been read. */
 export const isRead = (day: number) => library.phase !== "idle" && (library.phase !== "photos" || (library.reached !== null && library.reached < day));
@@ -153,7 +159,7 @@ async function loadAlbums(): Promise<void> {
     // An album that was deleted since makes its idea available again.
     const metas = await wizardAlbums(c).catch(() => new Map());
     const alive = new Set(out.map((a) => a.id));
-    made = new Set([...metas].filter(([id, m]) => m.key && alive.has(id)).map(([, m]) => m.key as string));
+    made = new Set([...metas].filter(([id, m]) => m.key && alive.has(id)).flatMap(([, m]) => (m.key as string).split("|"))); // combined ideas are remembered together
   } catch (e) {
     console.warn("Albums could not be read", e);
     library.albumsFailed = true;
@@ -204,7 +210,7 @@ export function noteAlbum(id: string, name: string, added: string[], key?: strin
   const old = albumList.find((a) => a.id === id);
   const next: AlbumInfo = { id, name, members: new Set([...(old?.members ?? []), ...added]), canAdd: old?.canAdd ?? true };
   albumList = [...albumList.filter((a) => a.id !== id), next].sort((a, b) => a.name.localeCompare(b.name));
-  if (key) made.add(key);
+  key?.split("|").forEach((k) => made.add(k));
   if (library.phase !== "idle") refreshIdeas();
 }
 export function noteRemoved(id: string, removed: string[]): void {

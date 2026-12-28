@@ -65,6 +65,7 @@ T("2019-07-06", [["skagen", 6]], 22, BEACH); T("2021-07-10", [["skagen", 7]], 26
 T("2019-10-11", [["paris", 3]], 40, CITY); T("2022-04-01", [["berlin", 3]], 30, CITY); T("2024-09-06", [["oslo", 3]], 24, CITY);
 T("2022-07-03", [["rome", 5], ["florence", 4], ["siena", 3]], 45, CITY); T("2024-02-10", [["trysil", 7]], 25, SKI); T("2025-12-22", [["trysil", 6]], 22, [...SKI, "christmas tree with lights"]);
 T("2026-04-02", [["tokyo", 6], [null, 1], ["kyoto", 6]], 60, ["temple garden with cherry blossom", "neon city street at night", "bowl of ramen", "bamboo forest", "train station"]);
+T("2026-08-05", [[null, 5]], 26, ["sailing on a boat", "sailing on a boat", "waves by the sea", "harbour with ships"]);
 T("2026-07-18", [["florence", 8]], 35, ["vineyard hills at sunset", "swimming pool", "plate of pasta", "old church on a square"]);
 
 for (const y of [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]) {
@@ -79,7 +80,7 @@ for (const y of [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]) {
   at(10, 31, 12, ["carved pumpkin", "children in costumes"]);
   at(5, 25, 18, ["white cliffs above the sea", "hiking on a trail in nature with backpacks", "green forest trail"], { where: "mon" });
   at(9, 20, 13, ["castle by the water", "harbour with ships"], { where: "elsinore" });
-  if (y % 2 === 0) at(8, 9, 40, ["amusement park rides and roller coaster", "toy brick houses"], { where: "billund" });
+  if (y % 2 === 0) at(8, y === 2026 ? 23 : 9, 40, ["amusement park rides and roller coaster", "toy brick houses"], { where: "billund" });
   if (y === 2021) at(8, 21, 90, ["wedding ceremony with bride and groom", "dancing at a party", "table with flowers"], { h: 12, hours: 14 });
   if (y === 2025) at(6, 27, 45, ["graduation celebration with student cap", "people with champagne"]);
   if (y === 2026) at(12, 19, 38, ["barbecue with friends in the garden", "bonfire at night"], { h: 14 });

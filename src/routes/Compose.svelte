@@ -3,9 +3,9 @@
   import { onMount } from "svelte";
   import { ctx, navigate, settings } from "../lib/app.svelte.ts";
   import { fmt, isoDay, monthName, monthOf, parseDay, rangeLabel, today, yearOf } from "../lib/dates.ts";
-  import { KINDS, coverOf, placeName, tally, type Photo, type Suggestion } from "../lib/events.ts";
+  import { KINDS, combineIdeas, coverOf, placeName, tally, type Photo, type Suggestion } from "../lib/events.ts";
   import { highlights, suggestedCount, withoutDuplicates, type PickMode } from "../lib/curate.ts";
-  import { albumsOfPhoto, analysis, editableAlbums, isRead, library, noteAlbum, personName, photo, photos } from "../lib/library.svelte.ts";
+  import { albumsOfPhoto, analysis, findIdea, editableAlbums, isRead, library, noteAlbum, personName, photo, photos } from "../lib/library.svelte.ts";
   import { addToAlbum, rememberAlbum } from "../lib/immich.ts";
   import { describeError } from "../lib/errors.ts";
   import { confetti } from "../lib/confetti.ts";
@@ -27,7 +27,7 @@
   $effect(() => {
     if (ready) return;
     if (ideaKey !== undefined) {
-      const found = analysis().suggestions.find((s) => s.key === ideaKey);
+      const found = findIdea(ideaKey, library.phase === "done");
       if (!found) return;
       idea = found; from = found.from; to = found.to;
       if (found.grow) target = found.grow.albumId;
@@ -42,7 +42,7 @@
   let targetTouched = $state(false);
   $effect(() => {
     if (!idea || idea.grow || targetTouched || busy) return;
-    const now = analysis().suggestions.find((s) => s.key === ideaKey);
+    const now = findIdea(idea.key);
     if (now?.grow) { idea = now; target = now.grow.albumId; }
   });
   const missing = $derived(!ready && library.phase === "done");
@@ -58,6 +58,21 @@
   }
   const editRange = (which: "from" | "to", v: string) => { const d = parseDay(v); if (d !== null) which === "from" ? setRange(d, Math.max(d, to)) : setRange(Math.min(d, from), d); };
   const scattered = $derived(!byRange && !!idea?.scattered);
+
+  // ---- what else happened around then, to add with one click
+  const nearby = $derived.by(() => {
+    if (!ready || scattered) return [];
+    const have = new Set(source.map((p) => p.id));
+    return analysis().suggestions
+      .filter((s) => !s.scattered && s.kind !== "season" && s.from <= to + 3 && s.to >= from - 3 && s.ids.some((id) => !have.has(id)))
+      .sort((a, b) => a.from - b.from).slice(0, 6);
+  });
+  function addIdea(s: Suggestion) {
+    if (byRange || !idea) return setRange(Math.min(from, s.from), Math.max(to, s.to));
+    const next = combineIdeas([idea, s], photos());
+    idea = next; from = next.from; to = next.to;
+    if (next.grow && !targetTouched) target = next.grow.albumId;
+  }
 
   // ---- narrowing down
   const whoFilter = new SvelteSet<string>();
@@ -252,6 +267,9 @@
               <button class="pill" type="button" title="End a day later" aria-label="End a day later" onclick={() => setRange(from, to + 1)}>+1 day</button>
               {#if idea && byRange}<button class="link" type="button" onclick={() => { from = idea!.from; to = idea!.to; byRange = false; }}>Reset</button>{/if}
             </div>
+          {/if}
+          {#if nearby.length}
+            <div class="line"><span class="lab">Add</span>{#each nearby as s (s.key)}<button class="pill" type="button" title="Combine with this idea" onclick={() => addIdea(s)}>＋ {s.icon} {s.title} <span class="n">{s.ids.length}</span></button>{/each}</div>
           {/if}
           <div class="line"><span class="lab">Pick</span>
             <div class="modes" role="group" aria-label="Which photos">

@@ -8,6 +8,8 @@ The first official Immich Community App. It reads your library, finds the events
   - **Birthdays** and a baby's **first year**, for people with a birth date in Immich → People. The party is found even when it was a few days off.
   - **Big days**: days with far more photos than usual. Smart search tells what they show ("Wedding, 21 August 2021").
   - **Seasons & years** and **Through the years** ("Christmas through the years", places you keep going back to).
+  - **Days that belong together are one idea**: a few days in a row with the same theme (one quiet day in between is fine on a trip), even when the camera didn't save locations.
+  - **Combine** ideas yourself with ＋ on the cards, or add what happened around the same days from the album page.
   - Events that have an album already aren't suggested. If an album has only part of an event, the idea offers to add the rest.
 - **Calendar**: a year at a glance, darker where there are more photos, with the events marked. Drag across days, click the first and the last one, use shift and the arrow keys, or choose an event or shortcut. Click a month's name to see it with pictures.
 - **Making the album**: change the dates, narrow down by person, place or favourites, and choose *Everything*, *No near-duplicates* or *Highlights* (the best of every day, as many as you like). Click photos or whole days in and out, pick a title and a cover, and create a new album or add to one you have.

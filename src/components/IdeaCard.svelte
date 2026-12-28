@@ -4,14 +4,14 @@
   import { KINDS, type Suggestion } from "../lib/events.ts";
   import { ideaPath } from "../lib/paths.ts";
 
-  let { idea, large = false, ondismiss }: { idea: Suggestion; large?: boolean; ondismiss: () => void } = $props();
+  let { idea, large = false, selecting = false, selected = false, onselect, ondismiss }: { idea: Suggestion; large?: boolean; selecting?: boolean; selected?: boolean; onselect: () => void; ondismiss: () => void } = $props();
   const kind = $derived(KINDS[idea.kind]);
   const url = (id: string, big: boolean) => ctx().immich.assets.thumbnailUrl(id, big ? "preview" : "thumbnail");
   const where = $derived(idea.places.filter((p) => !idea.title.includes(p)).slice(0, 3));
 </script>
 
-<article class="card" class:large style:--k={kind.color}>
-  <button class="open" type="button" onclick={() => navigate(ideaPath(idea.key))}>
+<article class="card" class:large class:selecting class:selected style:--k={kind.color}>
+  <button class="open" type="button" aria-pressed={selecting ? selected : undefined} onclick={() => (selecting ? onselect() : navigate(ideaPath(idea.key)))}>
     <span class="pics" class:one={idea.cover.length < 3}>
       {#each idea.cover.length < 3 ? idea.cover.slice(0, 1) : idea.cover as id, i (id)}
         <img src={url(id, i === 0 && large)} alt="" loading="lazy" decoding="async" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = "hidden")} />
@@ -27,6 +27,7 @@
       <span class="why">{idea.why}{#if where.length}. {where.join(", ")}{/if}{#if idea.people.length && !idea.people.some((p) => idea.title.includes(p))}. With {idea.people.slice(0, 3).join(", ")}{/if}</span>
     </span>
   </button>
+  <button class="pick" type="button" aria-pressed={selected} aria-label="Combine “{idea.title}” with other ideas" title="Combine with other ideas" onclick={onselect}>{selected ? "✓" : "＋"}{#if !selecting}<span>Combine</span>{/if}</button>
   <button class="x" type="button" aria-label="Hide the idea “{idea.title}”" title="Not interested" onclick={ondismiss}>✕</button>
 </article>
 
@@ -52,7 +53,16 @@
     background: rgb(0 0 0 / .55); color: #fff; opacity: 0; transition: opacity .15s;
   }
   .card:hover .x, .x:focus-visible { opacity: 1; }
+  .pick {
+    position: absolute; top: 8px; left: 8px; height: 32px; min-width: 32px; padding: 0 10px; border-radius: 999px; border: 0; cursor: pointer; font: inherit; font-size: .84rem; font-weight: 700;
+    background: rgb(0 0 0 / .6); color: #fff; opacity: 0; transition: opacity .15s; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .card:hover .pick, .pick:focus-visible, .selecting .pick { opacity: 1; }
+  .pick:hover { background: rgb(0 0 0 / .8); }
+  .selected, .selected:hover { border-color: var(--wiz-a); box-shadow: 0 0 0 3px var(--wiz-a); }
+  .selected .pick { background: var(--wiz-a); }
+  .selecting .x { display: none; }
   .x:hover { background: rgb(0 0 0 / .8); }
-  @media (hover: none) { .x { opacity: .85; } }
+  @media (hover: none) { .x, .pick { opacity: .85; } }
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
 </style>

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { analyze, findHomes, ordinal, placeName, type Context, type Photo, type Suggestion } from "./events.ts";
+import { analyze, combineIdeas, findHomes, ordinal, placeName, type Context, type Photo, type Suggestion } from "./events.ts";
 import { easter, isoDay, isoWeek, parseDay, rangeLabel, toDay, weekday, DAY } from "./dates.ts";
 import { holidaysOf, seasonOf } from "./holidays.ts";
 import { hashDistance, highlights, withoutDuplicates } from "./curate.ts";
@@ -154,6 +154,39 @@ test("big days stand out, and smart search names them", () => {
   assert.equal(plain[0]!.title, "Saturday in Copenhagen, 20 April 2024");
   const themes = new Map([["wedding", new Set(day.slice(0, 12).map((p) => p.id))], ["zoo", new Set([day[0]!.id])]]);
   assert.equal(of(run([...LIFE(), ...day], { themes }).suggestions, "day")[0]!.title, "Wedding, 20 April 2024");
+});
+
+const SEA: Place = { lat: 55.68, lon: 13.02, city: "Copenhagen", state: null, country: "Denmark" }; // ~28 km out
+test("days that belong together are one event", () => {
+  const days = ["2024-08-06", "2024-08-08", "2024-08-09"]; // Tue, Thu, Fri; the 7th is an ordinary Wednesday
+  const at = (where: Place, ds = days, theme = "boat") => {
+    const shots = ds.map((d) => many(d, 20, where));
+    return run([...LIFE(), ...shots.flat()], { themes: new Map([[theme, new Set(shots.flatMap((s) => s.slice(0, 8).map((p) => p.id)))]]) }).suggestions.filter((s) => ["trip", "daytrip", "day"].includes(s.kind));
+  };
+  const lost = at(NOWHERE);
+  assert.deepEqual(lost.map((s) => [s.title, s.kind, s.ids.length]), [["Boat trip, 6–9 August 2024", "trip", 62]]);
+  assert.equal(at(SEA, ["2024-08-08", "2024-08-09", "2024-08-10"]).length, 1, "nights away near home are a trip too");
+  assert.equal(at(NOWHERE, ["2024-08-06", "2024-08-16"]).length, 2, "ten days apart are two trips");
+  assert.equal(at(CPH, ["2024-08-09", "2024-08-10"], "none").length, 2, "busy days at home without anything in common");
+});
+
+test("a day at sea that looks like something else still belongs to the trip", () => {
+  const boat = many("2024-08-08", 20, NOWHERE), other = many("2024-08-09", 20, NOWHERE);
+  const s = of(run([...LIFE(), ...boat, ...other], { themes: new Map([["boat", new Set(boat.map((p) => p.id))]]) }).suggestions, "trip");
+  assert.equal(s.length, 1);
+  assert.equal(s[0]!.ids.length, 40);
+});
+
+test("combining ideas by hand", () => {
+  const ps = [...LIFE(), ...many("2024-08-05", 30, NOWHERE), ...many("2024-08-08", 30, NOWHERE), ...many("2024-11-15", 30, NOWHERE)].sort((a, b) => a.t - b.t);
+  const s = of(run(ps).suggestions, "day");
+  assert.equal(s.length, 3);
+  const near = combineIdeas(s.filter((x) => x.from < toDay(2024, 9, 1)), ps);
+  assert.equal(near.ids.length, 62, "the quiet day in between comes along");
+  assert.ok(near.titles.includes("5–8 August 2024"));
+  assert.equal(near.scattered, false);
+  const far = combineIdeas(s, ps);
+  assert.deepEqual([far.scattered, far.ids.length, far.key.split("|").length], [true, 90, 3]);
 });
 
 test("traditions need three years", () => {

@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { SvelteSet } from "svelte/reactivity";
   import { ctx, navigate } from "../lib/app.svelte.ts";
   import { dateOf, today, yearOf } from "../lib/dates.ts";
-  import { KINDS, type Kind, type Suggestion } from "../lib/events.ts";
-  import { analysis, clearDismissed, hiddenCount, library, people, rescan, setDismissed } from "../lib/library.svelte.ts";
+  import { KINDS, combineIdeas, type Kind, type Suggestion } from "../lib/events.ts";
+  import { analysis, clearDismissed, hiddenCount, library, people, photos, rescan, setDismissed } from "../lib/library.svelte.ts";
   import { describeError } from "../lib/errors.ts";
+  import { ideaPath } from "../lib/paths.ts";
   import { filters } from "../lib/view.svelte.ts";
   import IdeaCard from "../components/IdeaCard.svelte";
   import ScanStatus from "../components/ScanStatus.svelte";
@@ -49,6 +51,14 @@
     }
     return [...m].sort(([a], [b]) => (a.length > 4 ? -1 : b.length > 4 ? 1 : Number(b) - Number(a)));
   });
+
+  // ---- combining: choose cards, then make one album of them
+  const picked = new SvelteSet<string>();
+  const pick = (s: Suggestion) => { hidden = null; if (!picked.delete(s.key)) picked.add(s.key); };
+  const chosen = $derived(all.filter((s) => picked.has(s.key)));
+  const combined = $derived(chosen.length ? combineIdeas(chosen, photos()) : null);
+  // The key travels in the address, and the host accepts at most 500 characters.
+  const tooMany = $derived(!!combined && ideaPath(combined.key).length > 480);
 
   let hidden = $state<Suggestion | null>(null);
   async function dismiss(s: Suggestion) {
@@ -108,11 +118,11 @@
 
   {#if top.length}
     <h2>Good ones to start with</h2>
-    <div class="top">{#each top as s (s.key)}<IdeaCard idea={s} large ondismiss={() => dismiss(s)} />{/each}</div>
+    <div class="top">{#each top as s (s.key)}<IdeaCard idea={s} large selecting={picked.size > 0} selected={picked.has(s.key)} onselect={() => pick(s)} ondismiss={() => dismiss(s)} />{/each}</div>
   {/if}
   {#each groups as [label, items] (label)}
     <h2>{label} <span class="ica-muted n">{items.length}</span></h2>
-    <div class="grid">{#each items as s (s.key)}<IdeaCard idea={s} ondismiss={() => dismiss(s)} />{/each}</div>
+    <div class="grid">{#each items as s (s.key)}<IdeaCard idea={s} selecting={picked.size > 0} selected={picked.has(s.key)} onselect={() => pick(s)} ondismiss={() => dismiss(s)} />{/each}</div>
   {/each}
 
   {#if !shown.length && (done || all.length)}
@@ -140,7 +150,15 @@
   {/if}
 </div>
 
-{#if hidden}
+<svelte:window onkeydown={(e) => { if (e.key === "Escape") picked.clear(); }} />
+
+{#if combined}
+  <div class="snack combine" role="status">
+    <span><b>{combined.titles[0]}</b><br />{chosen.length === 1 ? "Now choose the ideas that belong with it" : `${chosen.length} ideas, ${combined.ids.length.toLocaleString("en")} photos${tooMany ? ". That's too many ideas for one go" : ""}`}</span>
+    <button type="button" onclick={() => picked.clear()}>Cancel</button>
+    <button class="ica-btn magic go" type="button" disabled={chosen.length < 2 || tooMany} onclick={() => navigate(ideaPath(combined!.key))}>Make one album</button>
+  </div>
+{:else if hidden}
   <div class="snack" role="status"><span>Hidden: {hidden.title}</span><button type="button" onclick={undo}>Undo</button><button type="button" aria-label="Close" onclick={() => (hidden = null)}>✕</button></div>
 {/if}
 
@@ -157,6 +175,9 @@
   footer p { margin: 0 0 8px; }
   .snack { position: fixed; left: 50%; bottom: var(--dock); transform: translateX(-50%); display: flex; gap: 14px; align-items: center; padding: 10px 18px; border-radius: 14px; background: var(--ica-fg); color: var(--ica-bg); box-shadow: 0 10px 30px rgb(0 0 0 / .3); z-index: 20; max-width: calc(100vw - 24px); }
   .snack button { border: 0; background: none; color: inherit; font: inherit; font-weight: 800; cursor: pointer; padding: 4px; text-decoration: underline; }
+  .combine .go { color: #fff; text-decoration: none; padding: 9px 18px; white-space: nowrap; background: linear-gradient(110deg, var(--wiz-a), var(--wiz-b)); }
+  .combine { width: max-content; }
+  @media (max-width: 560px) { .combine { flex-wrap: wrap; justify-content: flex-end; gap: 6px 14px; width: calc(100vw - 24px); box-sizing: border-box; } .combine span { flex: 1 0 100%; } }
   .snack button:last-child { text-decoration: none; }
   @keyframes pulse { to { opacity: .45; } }
   @media (prefers-reduced-motion: reduce) { .ghost { animation: none; } }

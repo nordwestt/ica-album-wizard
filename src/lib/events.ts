@@ -76,17 +76,19 @@ export function toPhoto(a: Asset): Photo {
 
 // ---------------------------------------------------------------- themes (what the pictures show)
 
-export interface Theme { id: string; icon: string; query: string; label: string; trip?: string }
+export interface Theme { id: string; icon: string; query: string; label: string; trip?: string;
+  /** For several days in a row. */
+  days?: string }
 /** Smart search is asked for each of these; an event where many of the best matches fall together gets the label. */
 export const THEMES: Theme[] = [
   { id: "birthday", icon: "🎂", query: "birthday party with a cake and candles", label: "Birthday party" },
   { id: "wedding", icon: "💍", query: "wedding ceremony with bride and groom", label: "Wedding" },
   { id: "graduation", icon: "🎓", query: "graduation celebration with student cap", label: "Graduation" },
   { id: "concert", icon: "🎤", query: "concert stage with lights and crowd", label: "Concert" },
-  { id: "beach", icon: "🏖️", query: "people at the beach by the sea", label: "Beach day", trip: "Beach holiday" },
-  { id: "ski", icon: "⛷️", query: "skiing on a snowy slope", label: "Ski day", trip: "Ski trip" },
-  { id: "snow", icon: "☃️", query: "children playing in the snow", label: "Snow day" },
-  { id: "hike", icon: "🥾", query: "hiking on a trail in nature with backpacks", label: "Hike", trip: "Hiking trip" },
+  { id: "beach", icon: "🏖️", query: "people at the beach by the sea", label: "Beach day", days: "Beach days", trip: "Beach holiday" },
+  { id: "ski", icon: "⛷️", query: "skiing on a snowy slope", label: "Ski day", days: "Ski days", trip: "Ski trip" },
+  { id: "snow", icon: "☃️", query: "children playing in the snow", label: "Snow day", days: "Snow days" },
+  { id: "hike", icon: "🥾", query: "hiking on a trail in nature with backpacks", label: "Hike", days: "Hiking days", trip: "Hiking trip" },
   { id: "zoo", icon: "🦁", query: "animals at the zoo", label: "Zoo visit" },
   { id: "amusement", icon: "🎡", query: "amusement park rides and roller coaster", label: "Amusement park" },
   { id: "camping", icon: "⛺", query: "camping with a tent", label: "Camping", trip: "Camping trip" },
@@ -237,7 +239,7 @@ export interface Context {
 export interface DoneEvent { key: string; kind: Kind; icon: string; title: string; from: number; to: number; album: { id: string; name: string } | null }
 export interface Analysis { suggestions: Suggestion[]; done: DoneEvent[]; home: Home | null; locatedShare: number }
 
-type Draft = Omit<Suggestion, "ids" | "cover" | "places" | "people" | "title"> & { photos: Photo[]; people?: string[] };
+type Draft = Omit<Suggestion, "ids" | "cover" | "places" | "people" | "title"> & { photos: Photo[]; people?: string[]; theme?: Theme | null };
 
 export function analyze(photos: Photo[], opts: Context = {}): Analysis {
   if (!photos.length) return { suggestions: [], done: [], home: null, locatedShare: 0 };
@@ -280,7 +282,7 @@ export function analyze(photos: Photo[], opts: Context = {}): Analysis {
     const place = placeName(ps, home?.country ?? null) ?? "somewhere new";
     const theme = themeOf(ps, themes);
     const y = yearOf(from);
-    if (nights > 0 && distance >= 40 && ps.length >= 8) {
+    if (nights > 0 && distance >= 25 && ps.length >= 8) {
       for (let d = from; d <= to; d++) awayOn.add(d);
       const holiday = holidays.find((h) => h.major && h.from >= from - 1 && h.to <= to + 1);
       const weekend = nights <= 3 && Array.from({ length: nights }, (_, i) => weekday(from + i)).includes(6);
@@ -307,7 +309,7 @@ export function analyze(photos: Photo[], opts: Context = {}): Analysis {
       awayOn.add(from);
       const dayLabel = fmt(from, { day: "numeric", month: "long", year: "numeric" });
       drafts.push({
-        key: `away:${from}`, kind: "daytrip", icon: theme?.icon ?? "🥾", from, to, photos: ps,
+        key: `away:${from}`, kind: "daytrip", icon: theme?.icon ?? "🥾", from, to, photos: ps, theme,
         titles: [...(theme ? [`${theme.label} in ${place}, ${fmt(from, { month: "long", year: "numeric" })}`] : []), `Day trip to ${place}, ${dayLabel}`, `${place}, ${dayLabel}`, `A ${fmt(from, { weekday: "long" })} in ${place}`],
         why: `A day out, ${Math.round(distance / 5) * 5} km from ${home?.city ?? "home"}`,
         score: 18 + (theme ? 6 : 0),
@@ -408,7 +410,7 @@ export function analyze(photos: Photo[], opts: Context = {}): Analysis {
     const who = commonPeople(ps, 0.25), wd = fmt(day, { weekday: "long" }), date = fmt(day, { day: "numeric", month: "long", year: "numeric" });
     const city = placeName(ps, homeAt(day)?.country ?? null);
     big.push({
-      key: `day:${day}`, kind: "day", icon: theme?.icon ?? "📸", from: day, to: day, photos: ps,
+      key: `day:${day}`, kind: "day", icon: theme?.icon ?? "📸", from: day, to: day, photos: ps, theme,
       titles: [
         ...(theme ? [`${theme.label}, ${date}`] : []),
         ...(who.length ? [`A day with ${list(who.slice(0, 3))}, ${date}`] : []),
@@ -419,6 +421,34 @@ export function analyze(photos: Photo[], opts: Context = {}): Analysis {
       score: 8 + (theme ? 12 : 0) + Math.min(8, ps.length / Math.max(1, usual) / 2),
     });
   }
+  // Days that belong together are one event: a sailing holiday is not five boat trips.
+  const outings = [...drafts.filter((d) => d.kind === "daytrip"), ...big].sort((a, b) => a.from - b.from);
+  /** Photographed at home: then the days around it are probably separate outings. */
+  const wasHome = (ps: Photo[]) => ps.some((p) => p.lat !== null && homes.around(p.day).some((h) => km(h.lat, h.lon, p.lat!, p.lon!) <= 20));
+  const together = (a: Draft, b: Draft) => {
+    const gap = b.from - a.to;
+    if (a.theme && a.theme === b.theme) return gap <= (a.theme.trip ? 2 : 1); // a quiet day in between is fine on a trip
+    return gap === 1 && !!(a.theme?.trip || b.theme?.trip) && !wasHome(a.photos) && !wasHome(b.photos);
+  };
+  const runs: Draft[][] = [];
+  for (const d of outings) { const run = runs.at(-1); if (run && together(run.at(-1)!, d)) run.push(d); else runs.push([d]); }
+  for (const run of runs) {
+    if (run.length < 2) continue;
+    const from = run[0]!.from, to = run.at(-1)!.to, ps = between(from, to), when = rangeLabel(from, to);
+    const theme = run.map((d) => d.theme).filter((t): t is Theme => !!t).sort((a, b) => run.filter((d) => d.theme === b).length - run.filter((d) => d.theme === a).length)[0]!;
+    const place = placeName(ps, homeAt(from)?.country ?? null), who = commonPeople(ps, 0.25);
+    const merged: Draft = {
+      key: `days:${from}`, kind: theme.trip ? "trip" : "day", icon: theme.icon, from, to, photos: ps,
+      titles: [
+        `${theme.days ?? theme.label}, ${when}`, ...(theme.trip ? [`${theme.trip}, ${when}`] : []), ...(place ? [`${place}, ${when}`] : []),
+        ...(who.length ? [`With ${list(who.slice(0, 3))}, ${when}`] : []),
+      ],
+      why: `${run.length} days that belong together`, score: Math.max(...run.map((d) => d.score)) + 6 + run.length,
+    };
+    for (const d of run) for (const l of [drafts, big]) { const i = l.indexOf(d); if (i >= 0) l.splice(i, 1); }
+    drafts.push(merged);
+  }
+
   // The dozen that stand out most each year; a list of every busy Tuesday helps nobody.
   const perYear = new Map<number, number>();
   for (const d of big.sort((a, b) => b.score - a.score)) {
@@ -461,7 +491,7 @@ export function analyze(photos: Photo[], opts: Context = {}): Analysis {
   const used = new Set<string>();
   const suggestions: Suggestion[] = [];
   const done: DoneEvent[] = [];
-  for (const { photos: ps, ...d } of drafts.sort((a, b) => a.from - b.from)) {
+  for (const { photos: ps, theme: _, ...d } of drafts.sort((a, b) => a.from - b.from)) {
     // While the scan runs, leave out what may still be missing its beginning.
     if (d.from < since || opts.dismissed?.has(d.key)) continue;
     const overlap = new Map<AlbumInfo, number>();
@@ -494,6 +524,31 @@ export function analyze(photos: Photo[], opts: Context = {}): Analysis {
   }
   const located = photos.reduce((n, p) => n + (p.lat === null ? 0 : 1), 0);
   return { suggestions: suggestions.reverse(), done, home: homeNow, locatedShare: located / photos.length };
+}
+
+/** One idea out of several. Close together they become one period, quiet days in between included; else they stay separate dates. */
+export function combineIdeas(ideas: Suggestion[], library: Photo[]): Suggestion {
+  if (ideas.length === 1) return ideas[0]!;
+  const parts = [...ideas].sort((a, b) => a.from - b.from);
+  const ids = new Set(parts.flatMap((s) => s.ids)), quiet: [number, number][] = [];
+  let to = parts[0]!.to, scattered = parts.some((s) => s.scattered);
+  for (const s of parts.slice(1)) {
+    if (s.from - to > 4) scattered = true;
+    else if (s.from - to > 1) quiet.push([to + 1, s.from - 1]);
+    to = Math.max(to, s.to);
+  }
+  const ps = library.filter((p) => ids.has(p.id) || (!scattered && quiet.some(([a, b]) => p.day >= a && p.day <= b)));
+  const from = parts[0]!.from, lead = parts.reduce((a, b) => (b.score > a.score ? b : a));
+  const when = scattered && yearOf(from) !== yearOf(to) ? `${yearOf(from)}–${yearOf(to)}` : rangeLabel(from, to);
+  // "Boat trip, 6 August 2026" + "Boat trip, 7 August 2026" → "Boat trip, 6–7 August 2026"
+  const names = new Set(parts.map((s) => s.title.split(", ")[0]!)), places = tally(ps, (p) => p.city ?? p.country).slice(0, 2).map(([c]) => c);
+  const titles = [...new Set([...(names.size === 1 ? [`${[...names][0]}, ${when}`] : []), ...(lead.kind === "trip" ? [lead.title] : []), ...(places.length ? [`${list(places)}, ${when}`] : []), when, ...parts.map((s) => s.title)])];
+  const albums = [...new Map(parts.flatMap((s) => (s.grow ? [[s.grow.albumId, s.grow] as const] : []))).values()];
+  return {
+    ...lead, key: parts.map((s) => s.key).join("|"), title: titles[0]!, titles, from, to, ids: ps.map((p) => p.id), cover: coverOf(ps, 3), places,
+    people: [...new Set(parts.flatMap((s) => s.people))], why: `${parts.length} ideas combined`, scattered,
+    grow: albums.length === 1 ? albums[0] : undefined,
+  };
 }
 
 const dedupe = (ps: Photo[]) => [...new Map(ps.map((p) => [p.id, p])).values()];
