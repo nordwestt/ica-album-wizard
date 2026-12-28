@@ -4,6 +4,7 @@
   import { ctx, mood, navigate } from "../lib/app.svelte.ts";
   import { wizardAlbums, type WizardMeta } from "../lib/immich.ts";
   import { describeError } from "../lib/errors.ts";
+  import { KINDS } from "../lib/events.ts";
 
   const c = ctx();
   let albums = $state<Album[] | null>(null);
@@ -28,6 +29,9 @@
       .catch((e) => (error = describeError(e)));
   });
 
+  const badge = (m: WizardMeta) =>
+    m.kind === "period" ? "📅 Period" : m.kind ? `${KINDS[m.kind].icon} ${KINDS[m.kind].label}` : `${m.mode === "nice" ? "🌸" : "🤪"} wizard`;
+
   const wizardCount = $derived(albums?.filter((a) => meta.has(a.id)).length ?? 0);
   const shown = $derived(
     (albums ?? [])
@@ -42,7 +46,7 @@
       <h1><span class="hat" aria-hidden="true">🧙</span> Album <span class="grad">Wizard</span></h1>
       <p class="ica-muted sub">{greeting}</p>
     </div>
-    <button class="ica-btn magic big" type="button" onclick={() => navigate("/new")}>✨ New album</button>
+    <button class="ica-btn magic big" type="button" onclick={() => navigate("/")}>✨ New album</button>
   </header>
 
   {#if error}
@@ -66,10 +70,10 @@
 
     <div class="grid">
       {#if !text.trim()}
-        <button class="card new" type="button" onclick={() => navigate("/new")}>
+        <button class="card new" type="button" onclick={() => navigate("/")}>
           <span class="plus" aria-hidden="true"><span class="w">🪄</span></span>
           <b>Conjure a new album</b>
-          <span class="ica-muted small">{mood.mode === "silly" ? "cats, chaos & kitchen crimes" : "golden hours & quiet lakes"}</span>
+          <span class="ica-muted small">from ideas, a period or a search</span>
         </button>
       {/if}
       {#each shown as a, i (a.id)}
@@ -81,7 +85,7 @@
             {:else}
               <span class="ph" aria-hidden="true">📭</span>
             {/if}
-            {#if m}<span class="badge" title="Made with Album Wizard ({m.mode})">{m.mode === "nice" ? "🌸" : "🤪"} wizard</span>{/if}
+            {#if m}<span class="badge" title="Made with Album Wizard">{badge(m)}</span>{/if}
           </div>
           <div class="meta">
             <b class="name">{a.albumName}</b>

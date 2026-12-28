@@ -1,5 +1,7 @@
 /* Mood palettes. Everything "magic" (buttons, toggle, focus rings) uses --wiz-*; everything else follows the host theme. */
-.wiz { min-height: 100vh; transition: --wiz-a .4s; }
+/* ICA's dock floats over the bottom of the app; anything pinned there stays above it. */
+:root { --dock: 96px; }
+.wiz { min-height: 100vh; padding-bottom: var(--dock); transition: --wiz-a .4s; }
 .wiz[data-mode="silly"] { --wiz-a: #f0478f; --wiz-b: #ff9f1c; --wiz-glow: rgb(240 71 143 / .22); }
 .wiz[data-mode="nice"] { --wiz-a: #2aa7b0; --wiz-b: #d9a441; --wiz-glow: rgb(42 167 176 / .22); }
 :root[data-ica-theme="dark"] .wiz[data-mode="silly"] { --wiz-a: #ff6aa8; --wiz-b: #ffb347; --wiz-glow: rgb(255 106 168 / .25); }
@@ -20,3 +22,19 @@
 .crumbs { margin: 0 0 6px; min-height: 26px; }
 .link { border: 0; background: none; color: var(--ica-muted); font: inherit; font-weight: 600; cursor: pointer; padding: 2px 0; }
 .link:hover { color: var(--wiz-a); }
+
+/* Heading row shared by the main screens */
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 20px; flex-wrap: wrap; margin: 4px 0 18px; }
+.head h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0 0 .15em; }
+.head p { margin: 0; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--ica-border);
+  background: var(--ica-bg); color: var(--ica-fg); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.pill:hover:not(:disabled) { border-color: var(--wiz-a); }
+.pill:focus-visible { outline: 2px solid var(--wiz-a); outline-offset: 2px; }
+.pill[aria-pressed="true"] { background: var(--ica-fg); color: var(--ica-bg); border-color: transparent; }
+.pill:disabled { opacity: .45; cursor: default; }
+.pill .n { font-weight: 500; opacity: .65; font-variant-numeric: tabular-nums; }
+/* A label tinted with an event kind's colour; set --k on it or a parent. */
+.kind { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: .78rem; font-weight: 700; color: var(--ica-fg); background: color-mix(in srgb, var(--k) 20%, var(--ica-bg)); }

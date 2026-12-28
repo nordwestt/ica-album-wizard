@@ -5,6 +5,7 @@
   import { ctx, navigate } from "../lib/app.svelte.ts";
   import { metaKey, type WizardMeta } from "../lib/immich.ts";
   import { describeError } from "../lib/errors.ts";
+  import { noteAlbum, noteRemoved } from "../lib/library.svelte.ts";
   import PhotoTile from "../components/PhotoTile.svelte";
 
   let { id }: { id: string } = $props();
@@ -86,7 +87,7 @@
     try {
       const updated = await c.immich.albums.update(id, field === "name" ? { albumName: value } : { description: value });
       album = { ...album, ...updated, albumName: updated.albumName ?? value, description: updated.description ?? value };
-      if (field === "name") c.ui.setTitle(album.albumName);
+      if (field === "name") { c.ui.setTitle(album.albumName); noteAlbum(id, album.albumName, []); }
       savedFlash = true;
       setTimeout(() => (savedFlash = false), 1400);
     } catch (e) {
@@ -137,6 +138,7 @@
     try {
       const res = await c.immich.albums.removeAssets(id, ids);
       const gone = new Set(res.filter((r) => r.success).map((r) => r.id));
+      noteRemoved(id, [...gone]);
       photos = photos.filter((p) => !gone.has(p.id));
       if (album) album = { ...album, assetCount: Math.max(0, album.assetCount - gone.size), albumThumbnailAssetId: gone.has(album.albumThumbnailAssetId ?? "") ? (photos[0]?.id ?? null) : album.albumThumbnailAssetId };
       c.ui.toast(`Removed ${gone.size} photo${gone.size === 1 ? "" : "s"}`, { type: "success" });
@@ -155,13 +157,13 @@
 </script>
 
 <div class="ica-page page">
-  <nav class="crumbs"><button class="link" type="button" onclick={() => navigate("/")}>← My albums</button></nav>
+  <nav class="crumbs"><button class="link" type="button" onclick={() => navigate("/albums")}>← My albums</button></nav>
 
   {#if error}
     <div class="ica-card oops">
       <div class="big" aria-hidden="true">🫥</div>
       <p>{error}</p>
-      <button class="ica-btn" type="button" onclick={() => navigate("/")}>Back to albums</button>
+      <button class="ica-btn" type="button" onclick={() => navigate("/albums")}>Back to albums</button>
     </div>
   {:else if !album}
     <div class="loading"><div class="ica-spinner"></div></div>
@@ -282,9 +284,9 @@
   .big { font-size: 3rem; }
   .small { font-size: .85rem; }
   .removebar {
-    position: fixed; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 10px; padding: 12px 18px; z-index: 10;
+    position: fixed; left: 12px; right: 12px; bottom: var(--dock); display: flex; align-items: center; gap: 10px; padding: 12px 18px; z-index: 10;
     background: var(--ica-bg); border: 1px solid var(--ica-border); border-radius: 18px; box-shadow: 0 12px 40px rgb(0 0 0 / .18);
-    transform: translateY(140%); transition: transform .3s cubic-bezier(.3, 1.4, .5, 1);
+    transform: translateY(calc(100% + var(--dock) + 20px)); transition: transform .3s cubic-bezier(.3, 1.4, .5, 1);
   }
   .removebar.open { transform: none; }
   @keyframes fade { from { opacity: 0; } }

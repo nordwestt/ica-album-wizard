@@ -1,7 +1,7 @@
 import type { AppContext } from "@immich-community-apps/sdk";
 import type { Mode } from "./suggestions.ts";
 
-export type Settings = { defaultMode: "remember" | Mode; pageSize: number; confetti: boolean };
+export type Settings = { defaultMode: "remember" | Mode; pageSize: number; confetti: boolean; readScenes: boolean; holidaysWestern: boolean; holidaysJewish: boolean; holidaysMuslim: boolean; holidaysLunar: boolean };
 
 let current: AppContext | null = null;
 export const setCtx = (c: AppContext) => (current = c);

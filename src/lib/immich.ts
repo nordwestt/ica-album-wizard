@@ -1,4 +1,5 @@
 import type { AppContext } from "@immich-community-apps/sdk";
+import type { Kind } from "./events.ts";
 
 /** Every asset id in an album (used to mark "already in this album" while adding). */
 export async function allAlbumAssetIds(ctx: AppContext, albumId: string): Promise<Set<string>> {
@@ -12,13 +13,19 @@ export async function allAlbumAssetIds(ctx: AppContext, albumId: string): Promis
 }
 
 /** Albums made with the wizard, remembered in app storage so the gallery can show a little badge. */
-export interface WizardMeta { mode: "silly" | "nice"; queries: string[]; at: number }
+export interface WizardMeta {
+  /** The mood, for albums made by searching. */
+  mode?: "silly" | "nice";
+  queries: string[]; at: number;
+  /** For albums made from an idea or a period: what it was. */
+  kind?: Kind | "period"; key?: string;
+}
 export const metaKey = (albumId: string) => `album:${albumId}`;
 
 export async function rememberAlbum(ctx: AppContext, albumId: string, meta: WizardMeta): Promise<void> {
   const prev = await ctx.storage.get<WizardMeta>(metaKey(albumId));
   const queries = [...new Set([...(prev?.queries ?? []), ...meta.queries])].slice(-20);
-  await ctx.storage.set(metaKey(albumId), { mode: prev?.mode ?? meta.mode, queries, at: prev?.at ?? meta.at });
+  await ctx.storage.set(metaKey(albumId), { ...meta, ...prev, queries });
 }
 
 export async function wizardAlbums(ctx: AppContext): Promise<Map<string, WizardMeta>> {
@@ -29,4 +36,14 @@ export async function wizardAlbums(ctx: AppContext): Promise<Map<string, WizardM
     if (v) out.set(k.slice("album:".length), v);
   }));
   return out;
+}
+
+const CHUNK = 500;
+const chunks = (ids: string[]) => Array.from({ length: Math.ceil(ids.length / CHUNK) }, (_, i) => ids.slice(i * CHUNK, (i + 1) * CHUNK));
+
+/** Adds any number of photos, in portions. Returns the ids that are in the album now and weren't before. */
+export async function addToAlbum(ctx: AppContext, albumId: string, ids: string[]): Promise<string[]> {
+  const added: string[] = [];
+  for (const part of chunks(ids)) for (const r of await ctx.immich.albums.addAssets(albumId, part)) if (r.success) added.push(r.id);
+  return added;
 }

@@ -3,21 +3,28 @@
   "id": "ica-album-wizard",
   "name": "Album Wizard",
   "version": "1.1.0",
-  "description": "Conjure albums from plain-language searches. Go silly (\"cat in a box\", \"messy kitchen\") or nice (\"lake reflections\", \"golden hour\"), then tweak your albums any time.",
+  "description": "Finds the trips, day trips, holidays, birthdays and big days in your photos and suggests albums for them. Pick any period on a calendar, or describe photos in plain words.",
   "author": "Immich Community Apps",
   "license": "MIT",
   "icon": "icon.svg",
   "entry": "index.html",
   "engines": { "ica": "^1.0.0", "immich": ">=3.0.0 <5.0.0" },
   "permissions": {
-    "immich": ["asset.read", "asset.view", "album.read", "album.create", "album.update", "albumAsset.create", "albumAsset.delete"]
+    "immich": ["asset.read", "asset.view", "album.read", "album.create", "album.update", "albumAsset.create", "albumAsset.delete", "person.read"]
   },
   "navigation": [
-    { "label": "My albums", "path": "/" },
-    { "label": "New album", "path": "/new" }
+    { "label": "Ideas", "path": "/" },
+    { "label": "Calendar", "path": "/calendar" },
+    { "label": "Search", "path": "/new" },
+    { "label": "My albums", "path": "/albums" }
   ],
   "settings": [
-    { "key": "defaultMode", "type": "select", "label": "Starting mood", "description": "Which suggestions to show when you start a new album.", "default": "remember",
+    { "key": "readScenes", "type": "boolean", "label": "Name events by what the photos show", "description": "Uses Immich's smart search to recognise weddings, beach days, ski trips and so on.", "default": true },
+    { "key": "holidaysWestern", "type": "boolean", "label": "Christmas, Easter and Halloween", "description": "National holidays are added for the country you live in.", "default": true },
+    { "key": "holidaysJewish", "type": "boolean", "label": "Jewish holidays", "default": false },
+    { "key": "holidaysMuslim", "type": "boolean", "label": "Muslim holidays", "default": false },
+    { "key": "holidaysLunar", "type": "boolean", "label": "Lunar New Year and Mid-Autumn Festival", "default": false },
+    { "key": "defaultMode", "type": "select", "label": "Search mood", "description": "Which suggestions the search page starts with.", "default": "remember",
       "options": [{ "value": "remember", "label": "Whatever I used last" }, { "value": "silly", "label": "Silly" }, { "value": "nice", "label": "Nice" }] },
     { "key": "pageSize", "type": "number", "label": "Results per search", "default": 60, "min": 12, "max": 300 },
     { "key": "confetti", "type": "boolean", "label": "Celebrate new albums with confetti", "default": true }

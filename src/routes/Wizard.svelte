@@ -5,6 +5,7 @@
   import { ctx, mood, navigate, settings } from "../lib/app.svelte.ts";
   import { MODE_COPY, SUGGESTIONS, albumDescription, albumName, pick, shuffle } from "../lib/suggestions.ts";
   import { allAlbumAssetIds, rememberAlbum } from "../lib/immich.ts";
+  import { noteAlbum } from "../lib/library.svelte.ts";
   import { describeError } from "../lib/errors.ts";
   import { confetti } from "../lib/confetti.ts";
   import ModeToggle from "../components/ModeToggle.svelte";
@@ -144,6 +145,7 @@
       if (albumId) {
         const res = await c.immich.albums.addAssets(albumId, ids);
         const added = res.filter((r) => r.success).length;
+        noteAlbum(albumId, target?.albumName ?? "", ids);
         await rememberAlbum(c, albumId, { mode: mood.mode, queries, at: Date.now() }).catch(() => undefined);
         c.ui.toast(`Added ${added} photo${added === 1 ? "" : "s"} to “${target?.albumName ?? "your album"}”`, { type: "success" });
         navigate(`/album/${albumId}`);
@@ -151,6 +153,7 @@
         const finalName = name.trim() || albumName(mood.mode, queries);
         const album = await c.immich.albums.create({ albumName: finalName, description: albumDescription(mood.mode, queries), assetIds: ids });
         await rememberAlbum(c, album.id, { mode: mood.mode, queries, at: Date.now() }).catch(() => undefined);
+        noteAlbum(album.id, album.albumName, ids);
         if (settings().confetti !== false) confetti(mood.mode === "nice" ? ["#3fc1c9", "#ffd27a", "#f6a6c1", "#ffffff", "#9fd8b3"] : undefined);
         c.ui.toast(mood.mode === "silly" ? `✨ Poof! “${album.albumName}” has been conjured` : `“${album.albumName}” is ready`, { type: "success" });
         navigate(`/album/${album.id}`);
@@ -171,11 +174,9 @@
 </script>
 
 <div class="ica-page page">
-  <nav class="crumbs">
-    <button class="link" type="button" onclick={() => navigate(albumId ? `/album/${albumId}` : "/")}>
-      ← {albumId ? (target?.albumName ?? "Back to album") : "My albums"}
-    </button>
-  </nav>
+  {#if albumId}
+    <nav class="crumbs"><button class="link" type="button" onclick={() => navigate(`/album/${albumId}`)}>← {target?.albumName ?? "Back to album"}</button></nav>
+  {/if}
 
   <header class="hero">
     <div>
@@ -294,7 +295,7 @@
   .intro .big { font-size: 2.6rem; }
 
   .basket {
-    position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 10; transform: translateY(130%); transition: transform .35s cubic-bezier(.3, 1.4, .5, 1);
+    position: fixed; left: 12px; right: 12px; bottom: var(--dock); z-index: 10; transform: translateY(calc(100% + var(--dock) + 20px)); transition: transform .35s cubic-bezier(.3, 1.4, .5, 1);
     background: var(--ica-bg); border: 1px solid var(--ica-border); border-radius: 20px; box-shadow: 0 12px 40px rgb(0 0 0 / .18), 0 0 0 4px var(--wiz-glow);
   }
   .basket.open { transform: none; }
@@ -320,7 +321,7 @@
   @keyframes drop { from { transform: translateY(-30px) rotate(0); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .wand, .chip, .stack img { animation: none; } }
   @media (max-width: 640px) {
-    .basket { left: 6px; right: 6px; bottom: 6px; }
+    .basket { left: 6px; right: 6px; }
     .basket .inner { gap: 8px 10px; padding: 10px 12px; }
     .basket .grow { display: none; }
     .stack { width: 60px; height: 44px; }

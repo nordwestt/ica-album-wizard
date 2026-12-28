@@ -4,10 +4,11 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Album Wizard: the first official Immich Community App. Conjure albums from plain-language searches.",
+  "description": "Album Wizard: the first official Immich Community App. Finds the trips, holidays, birthdays and big days in your photos and turns them into albums.",
   "scripts": {
     "dev": "vite",
-    "mock": "node dev/mock-immich-plus.ts",
+    "mock": "node dev/mock-immich-life.ts",
+    "test": "node --test 'src/**/*.test.ts'",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json",
     "build": "svelte-check --tsconfig ./tsconfig.json && vite build && ica-app validate dist",
     "pack": "pnpm build && ica-app pack dist --out ica-app.zip"
